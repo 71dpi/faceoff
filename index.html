@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FACEOFF</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --ink:#100800; --paper:#f0ead8; --orange:#d4580a; --accent:#e8c41a; --red:#c42020; }
+body {
+  background:var(--paper); font-family:'Bangers',cursive;
+  overflow:hidden; height:100dvh; width:100vw;
+  display:flex; align-items:center; justify-content:center;
+  user-select:none; -webkit-user-select:none;
+}
+body::before {
+  content:''; position:fixed; inset:0;
+  background-image:radial-gradient(circle,#c8b080 1.2px,transparent 1.2px);
+  background-size:14px 14px; opacity:0.28; pointer-events:none; z-index:0;
+}
+#game {
+  position:relative; width:min(420px,100vw); height:100dvh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:1;
+}
+.screen { display:none; width:100%; height:100%; flex-direction:column; align-items:center; position:absolute; inset:0; }
+.screen.active { display:flex; }
+
+/* ── START ── */
+#start { justify-content:center; gap:0; }
+.title-eyebrow { font-size:13px; letter-spacing:6px; color:#806040; display:block; margin-bottom:2px; text-align:center; }
+.title-main { font-size:80px; line-height:.85; color:var(--ink); display:block; letter-spacing:4px; text-shadow:4px 4px 0 var(--orange),7px 7px 0 var(--ink); text-align:center; }
+.title-sub { font-size:14px; letter-spacing:3px; color:var(--red); display:block; margin-top:6px; text-align:center; }
+.start-stage {
+  width:100%; flex:1; display:flex; align-items:flex-end; justify-content:space-around;
+  padding:0 10px; position:relative; max-height:280px;
+}
+.start-stage .vs-label {
+  font-size:36px; letter-spacing:2px; color:var(--ink);
+  align-self:center; text-shadow:2px 2px 0 var(--orange);
+}
+.start-cat { font-size:100px; line-height:1; display:block; padding-bottom:8px; }
+.start-cat.gray { filter:grayscale(1) brightness(0.65) sepia(0.2); }
+.start-btn {
+  display:block; background:var(--ink); color:var(--accent);
+  font-family:'Bangers',cursive; font-size:28px; letter-spacing:4px;
+  border:3px solid var(--ink); padding:14px; cursor:pointer;
+  width:calc(100% - 40px); margin:14px 20px 0;
+  box-shadow:4px 4px 0 var(--orange); transition:transform .1s,box-shadow .1s;
+}
+.start-btn:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--orange); }
+.icon-row { display:flex; gap:12px; padding:12px 20px 18px; width:100%; justify-content:center; }
+.icon-btn {
+  width:46px; height:46px; border:3px solid var(--ink); background:var(--paper);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  box-shadow:3px 3px 0 var(--ink); text-decoration:none; color:var(--ink);
+  font-family:'Inter',sans-serif; font-weight:900; font-size:14px;
+  transition:transform .1s,box-shadow .1s;
+}
+.icon-btn:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+.icon-btn svg { width:21px; height:21px; }
+
+/* ── ARENA ── */
+#arena { justify-content:flex-start; }
+.round-banner { font-size:21px; letter-spacing:4px; color:var(--ink); padding:12px 20px 0; text-align:center; width:100%; }
+.pip-row { display:flex; gap:8px; justify-content:center; padding:5px 0 0; }
+.pip { width:14px; height:14px; border:3px solid var(--ink); background:var(--paper); }
+.pip.won { background:var(--orange); }
+.pip.lost { background:var(--red); }
+
+.arena-stage {
+  flex:1; width:100%; display:flex; align-items:flex-end;
+  justify-content:space-around; padding:10px 20px 0;
+  position:relative; overflow:visible;
+}
+.arena-cat { font-size:90px; line-height:1; display:block; padding-bottom:4px; position:relative; }
+.arena-cat.gray { filter:grayscale(1) brightness(0.65) sepia(0.2); }
+.arena-cat.gray { transform:scaleX(-1); }
+
+.fight-bubble {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-60%);
+  pointer-events:none; opacity:0; transition:opacity 0.06s;
+  font-size:48px; letter-spacing:5px; color:var(--red);
+  font-family:'Bangers',cursive;
+  text-shadow:3px 3px 0 var(--ink);
+  background:#fff5c0;
+  border:3px solid var(--ink);
+  padding:8px 18px;
+  /* spiky clip via outline */
+  outline:6px solid #fff5c0;
+  box-shadow:0 0 0 3px var(--ink), 8px 0 0 2px #fff5c0, -8px 0 0 2px #fff5c0, 0 8px 0 2px #fff5c0, 0 -8px 0 2px #fff5c0,
+    6px 6px 0 2px #fff5c0, -6px 6px 0 2px #fff5c0, 6px -6px 0 2px #fff5c0, -6px -6px 0 2px #fff5c0;
+  white-space:nowrap;
+  z-index:10;
+}
+.fight-bubble.visible { opacity:1; }
+
+.ground-strip {
+  width:100%; height:18px; background:#c8b070;
+  border-top:3px solid var(--ink); border-bottom:2px solid var(--ink);
+  flex-shrink:0;
+}
+
+.tension-text { font-size:17px; letter-spacing:3px; color:#604020; text-align:center; padding:8px 20px 4px; min-height:34px; width:100%; }
+.speed-bar-wrap { width:calc(100% - 40px); margin:0 20px; height:6px; border:2px solid var(--ink); background:var(--paper); overflow:hidden; }
+.speed-bar { height:100%; background:var(--red); width:0%; }
+.tap-hint { font-size:13px; letter-spacing:3px; color:#a08060; text-align:center; padding:6px 0 14px; opacity:0.65; }
+
+/* ── RESULT ── */
+#result { justify-content:flex-start; }
+.result-label { font-size:52px; letter-spacing:4px; text-align:center; padding-top:16px; }
+.result-label.win { color:var(--orange); text-shadow:3px 3px 0 var(--ink); }
+.result-label.lose { color:var(--red); text-shadow:3px 3px 0 var(--ink); }
+.result-stage {
+  flex:1; width:100%; display:flex; align-items:flex-end;
+  justify-content:space-around; padding:10px 20px 0; position:relative;
+}
+.result-cat { font-size:90px; line-height:1; display:block; padding-bottom:4px; }
+.result-cat.gray { filter:grayscale(1) brightness(0.65) sepia(0.2); transform:scaleX(-1); }
+.result-fx { position:absolute; top:30%; left:50%; transform:translate(-50%,-50%); font-family:'Bangers',cursive; font-size:36px; letter-spacing:3px; text-align:center; pointer-events:none; }
+.result-sub { font-size:18px; letter-spacing:2px; color:#604020; text-align:center; padding:4px 20px 6px; }
+.next-btn {
+  display:block; background:var(--ink); color:var(--accent);
+  font-family:'Bangers',cursive; font-size:25px; letter-spacing:4px;
+  border:3px solid var(--ink); padding:14px; cursor:pointer;
+  width:calc(100% - 40px); margin:6px 20px 16px;
+  box-shadow:4px 4px 0 var(--orange); transition:transform .1s,box-shadow .1s;
+}
+.next-btn:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--orange); }
+
+/* ── ENDGAME ── */
+#endgame { justify-content:flex-start; overflow:hidden; position:relative; }
+.sunburst {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  pointer-events:none; opacity:.13;
+}
+.sunburst svg { width:100%; height:100%; }
+@keyframes spinBurst { to{transform:rotate(360deg)} }
+.burst-spin { animation:spinBurst 10s linear infinite; transform-origin:center; }
+.end-top { z-index:2; display:flex; flex-direction:column; align-items:center; padding-top:22px; width:100%; }
+.end-title { font-size:58px; letter-spacing:6px; text-align:center; }
+.end-title.champion { color:var(--orange); text-shadow:4px 4px 0 var(--ink); }
+.end-title.defeated { color:var(--red); text-shadow:4px 4px 0 var(--ink); }
+.end-sub { font-size:17px; letter-spacing:3px; color:#604020; margin-top:4px; text-align:center; }
+.end-stage {
+  flex:1; width:100%; display:flex; align-items:flex-end;
+  justify-content:space-around; padding:10px 20px 0; z-index:2;
+}
+.end-cat { font-size:90px; line-height:1; display:block; padding-bottom:4px; }
+.end-cat.gray { filter:grayscale(1) brightness(0.65) sepia(0.2); transform:scaleX(-1); }
+.end-quote { font-size:19px; letter-spacing:2px; color:var(--ink); text-align:center; padding:4px 20px; z-index:2; font-style:italic; }
+.play-again {
+  display:block; background:var(--orange); color:var(--ink);
+  font-family:'Bangers',cursive; font-size:25px; letter-spacing:4px;
+  border:3px solid var(--ink); padding:14px; cursor:pointer;
+  width:calc(100% - 40px); margin:6px 20px 16px;
+  box-shadow:4px 4px 0 var(--ink); z-index:2; transition:transform .1s,box-shadow .1s;
+}
+.play-again:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div id="game">
+
+  <!-- ══ START ══ -->
+  <div id="start" class="screen active">
+    <div style="padding:18px 20px 0; width:100%; text-align:center;">
+      <span class="title-eyebrow">A CAT QUICKDRAW GAME</span>
+      <span class="title-main">FACE<br>OFF</span>
+      <span class="title-sub">★ 5 ROUNDS OF FURY ★</span>
+    </div>
+    <div class="start-stage">
+      <span class="start-cat">🐱</span>
+      <span class="vs-label">VS</span>
+      <span class="start-cat gray">🐱</span>
+    </div>
+    <button class="start-btn" onclick="startGame()">DRAW!</button>
+    <div class="icon-row">
+      <span class="icon-btn">71</span>
+      <a class="icon-btn" href="https://71dpi.github.io/gaems/vol1/#faceoff" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </a>
+      <a class="icon-btn" href="https://www.ko-fi.com/71dpi" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- ══ ARENA ══ -->
+  <div id="arena" class="screen">
+    <div class="round-banner">ROUND <span id="round-num">1</span> OF 5</div>
+    <div class="pip-row" id="pips"></div>
+    <div class="arena-stage">
+      <span class="arena-cat" id="player-cat">🐱</span>
+      <span class="fight-bubble" id="fight-bubble">FIGHT!</span>
+      <span class="arena-cat gray" id="enemy-cat">🐱</span>
+    </div>
+    <div class="ground-strip"></div>
+    <div class="tension-text" id="tension-text">STEADY YOUR PAWS...</div>
+    <div class="speed-bar-wrap"><div class="speed-bar" id="speed-bar"></div></div>
+    <div class="tap-hint">TAP ANYWHERE</div>
+  </div>
+
+  <!-- ══ RESULT ══ -->
+  <div id="result" class="screen">
+    <div class="result-label" id="result-label">ROUND WON!</div>
+    <div class="result-stage">
+      <span class="result-cat" id="result-player">😼</span>
+      <div class="result-fx" id="result-fx"></div>
+      <span class="result-cat gray" id="result-enemy">🙀</span>
+    </div>
+    <div class="ground-strip"></div>
+    <div class="result-sub" id="result-sub"></div>
+    <button class="next-btn" id="next-btn" onclick="nextRound()">NEXT ROUND →</button>
+  </div>
+
+  <!-- ══ ENDGAME ══ -->
+  <div id="endgame" class="screen">
+    <div class="sunburst" id="sunburst-wrap" style="display:none">
+      <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg">
+        <g class="burst-spin" transform-origin="200 250">
+          <line x1="200" y1="250" x2="200" y2="-70" stroke="#e8c41a" stroke-width="22"/>
+          <line x1="200" y1="250" x2="514" y2="68" stroke="#e8c41a" stroke-width="22"/>
+          <line x1="200" y1="250" x2="514" y2="432" stroke="#e8c41a" stroke-width="22"/>
+          <line x1="200" y1="250" x2="200" y2="570" stroke="#e8c41a" stroke-width="22"/>
+          <line x1="200" y1="250" x2="-114" y2="432" stroke="#e8c41a" stroke-width="22"/>
+          <line x1="200" y1="250" x2="-114" y2="68" stroke="#e8c41a" stroke-width="22"/>
+          <line x1="200" y1="250" x2="390" y2="-48" stroke="#e8c41a" stroke-width="14"/>
+          <line x1="200" y1="250" x2="490" y2="200" stroke="#e8c41a" stroke-width="14"/>
+          <line x1="200" y1="250" x2="440" y2="480" stroke="#e8c41a" stroke-width="14"/>
+          <line x1="200" y1="250" x2="10" y2="570" stroke="#e8c41a" stroke-width="14"/>
+          <line x1="200" y1="250" x2="-90" y2="300" stroke="#e8c41a" stroke-width="14"/>
+          <line x1="200" y1="250" x2="-40" y2="20" stroke="#e8c41a" stroke-width="14"/>
+        </g>
+      </svg>
+    </div>
+    <div class="end-top">
+      <div class="end-title" id="end-title">CHAMPION!</div>
+      <div class="end-sub" id="end-sub"></div>
+    </div>
+    <div class="end-stage">
+      <span class="end-cat" id="end-player">😼</span>
+      <span class="end-cat gray" id="end-enemy">😿</span>
+    </div>
+    <div class="ground-strip"></div>
+    <div class="end-quote" id="end-quote"></div>
+    <button class="play-again" onclick="resetGame()">PLAY AGAIN</button>
+  </div>
+
+</div>
+
+<script>
+const ROUNDS = 5;
+const WINDOW_MS = [1100, 900, 700, 500, 350];
+const TENSION = [
+  'STEADY YOUR PAWS...',
+  'EYES LIKE STEEL...',
+  "DON'T YOU DARE BLINK...",
+  'THE AIR IS ELECTRIC...',
+  'ONE WRONG MOVE AND...',
+];
+
+// Emoji per pose
+const O_EMOJI = { standoff:'🐱', winner:'😼', loser:'🙀', lick:'😿' };
+const G_EMOJI = { standoff:'🐱', winner:'😼', loser:'🙀', lick:'😿' };
+
+let state = { round:0, scores:[], phase:'idle', timer:null, start:null };
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updatePips() {
+  const row = document.getElementById('pips');
+  row.innerHTML = '';
+  for (let i = 0; i < ROUNDS; i++) {
+    const p = document.createElement('div');
+    p.className = 'pip';
+    if (i < state.scores.length) p.classList.add(state.scores[i] ? 'won' : 'lost');
+    row.appendChild(p);
+  }
+}
+
+function startGame() {
+  state = { round:0, scores:[], phase:'idle', timer:null, start:null };
+  startRound();
+}
+
+function startRound() {
+  state.phase = 'countdown';
+  document.getElementById('round-num').textContent = state.round + 1;
+  updatePips();
+  document.getElementById('player-cat').textContent = O_EMOJI.standoff;
+  document.getElementById('enemy-cat').textContent = G_EMOJI.standoff;
+  document.getElementById('fight-bubble').classList.remove('visible');
+  const t = document.getElementById('tension-text');
+  t.textContent = TENSION[state.round] || 'HOLD YOUR NERVE...';
+  t.style.color = '#604020';
+  showScreen('arena');
+  state.timer = setTimeout(triggerFight, 3000 + Math.random() * 4000);
+}
+
+function triggerFight() {
+  state.phase = 'fight';
+  state.start = performance.now();
+  if (navigator.vibrate) navigator.vibrate(80);
+  // Flash background
+  const arena = document.getElementById('arena');
+  arena.style.background = '#fffbe0';
+  setTimeout(() => { arena.style.background = ''; }, 130);
+  // Show bubble
+  document.getElementById('fight-bubble').classList.add('visible');
+  // Update tension text
+  const t = document.getElementById('tension-text');
+  t.textContent = 'TAP NOW!';
+  t.style.color = '#c42020';
+  state.timer = setTimeout(() => {
+    if (state.phase === 'fight') resolveRound(false, 'TOO SLOW!');
+  }, WINDOW_MS[state.round]);
+}
+
+function handleTap() {
+  if (state.phase === 'idle' || state.phase === 'judging' || state.phase === 'result') return;
+  if (state.phase === 'countdown') {
+    clearTimeout(state.timer);
+    resolveRound(false, 'TOO EARLY!');
+    return;
+  }
+  if (state.phase === 'fight') {
+    clearTimeout(state.timer);
+    const elapsed = performance.now() - state.start;
+    const won = elapsed <= WINDOW_MS[state.round];
+    resolveRound(won, won ? 'LIGHTNING PAWS!' : 'TOO SLOW!');
+  }
+}
+
+function resolveRound(won, msg) {
+  state.phase = 'judging';
+  state.scores.push(won);
+  if (navigator.vibrate) navigator.vibrate(won ? [25, 15, 50] : [140]);
+
+  document.getElementById('result-label').textContent = won ? 'ROUND WON!' : 'ROUND LOST!';
+  document.getElementById('result-label').className = 'result-label ' + (won ? 'win' : 'lose');
+  document.getElementById('result-sub').textContent = msg;
+
+  document.getElementById('result-player').textContent = won ? O_EMOJI.winner : O_EMOJI.loser;
+  document.getElementById('result-enemy').textContent  = won ? G_EMOJI.loser  : G_EMOJI.winner;
+
+  const fx = document.getElementById('result-fx');
+  if (won) {
+    fx.innerHTML = `<span style="color:#e8c41a;text-shadow:2px 2px 0 #100800">SMASH!</span><br><span style="font-size:20px;color:#c42020">${msg}</span>`;
+  } else {
+    fx.innerHTML = `<span style="color:#c42020;text-shadow:2px 2px 0 #100800">FUMBLED!</span><br><span style="font-size:20px;color:#485060">${msg}</span>`;
+  }
+
+  document.getElementById('next-btn').textContent = (state.round === ROUNDS - 1) ? 'SEE RESULTS →' : 'NEXT ROUND →';
+  state.phase = 'result';
+  showScreen('result');
+}
+
+function nextRound() {
+  state.round++;
+  if (state.round >= ROUNDS) showEndGame();
+  else startRound();
+}
+
+function showEndGame() {
+  const wins = state.scores.filter(Boolean).length;
+  const won = wins >= 3;
+  document.getElementById('end-title').textContent = won ? 'CHAMPION!' : 'DEFEATED.';
+  document.getElementById('end-title').className = 'end-title ' + (won ? 'champion' : 'defeated');
+  document.getElementById('end-sub').textContent = `${wins}–${ROUNDS - wins} — ${won ? 'THE STREETS ARE YOURS' : 'THE BATTLE IS LOST'}`;
+  document.getElementById('end-quote').textContent = won ? '"THE FASTEST PAW WINS."' : '"I WILL HAVE MY REVENGE."';
+  document.getElementById('sunburst-wrap').style.display = won ? 'flex' : 'none';
+  document.getElementById('end-player').textContent = won ? O_EMOJI.winner : O_EMOJI.lick;
+  document.getElementById('end-enemy').textContent  = won ? G_EMOJI.lick   : G_EMOJI.winner;
+  state.phase = 'idle';
+  showScreen('endgame');
+}
+
+function resetGame() {
+  state = { round:0, scores:[], phase:'idle', timer:null, start:null };
+  showScreen('start');
+}
+
+// Tap anywhere during arena phase
+document.addEventListener('pointerdown', e => {
+  if (state.phase !== 'countdown' && state.phase !== 'fight') return;
+  if (e.target.closest('button, a, .icon-btn')) return;
+  handleTap();
+}, { passive: true });
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'countdown' || state.phase === 'fight')) {
+    e.preventDefault();
+    handleTap();
+  }
+});
+</script>
+</body>
+</html>
